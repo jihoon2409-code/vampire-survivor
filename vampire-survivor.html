@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>뱀파이어 서바이버</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #1d1d1f;
+    color: #f5f5f7;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  }
+
+  h1 {
+    margin-bottom: 1rem;
+  }
+
+  .game-wrap {
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+  }
+
+  canvas#game {
+    background: #14141a;
+    border: 2px solid #444;
+    border-radius: 8px;
+  }
+
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 170px;
+  }
+
+  .panel-box {
+    background: #2c2c2e;
+    border-radius: 8px;
+    padding: 0.75rem;
+  }
+
+  .panel-box h2 {
+    font-size: 0.9rem;
+    margin: 0 0 0.5rem;
+    color: #aaa;
+    text-align: center;
+  }
+
+  .bar-track {
+    background: #444;
+    border-radius: 6px;
+    overflow: hidden;
+    height: 14px;
+    margin-bottom: 0.4rem;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.15s ease-out;
+  }
+
+  #hp-fill {
+    background: #e35d5d;
+  }
+
+  #xp-fill {
+    background: #4dd0e1;
+  }
+
+  #skill-fill {
+    background: #f5d76e;
+  }
+
+  .stat-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #ddd;
+    margin-bottom: 0.3rem;
+  }
+
+  .controls {
+    font-size: 0.8rem;
+    color: #aaa;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  #overlay,
+  #levelup-overlay,
+  #select-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  #overlay.show,
+  #levelup-overlay.show,
+  #select-overlay.show {
+    display: flex;
+  }
+
+  .upgrade-cards,
+  .select-cards {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .upgrade-card,
+  .select-card {
+    background: #2c2c2e;
+    border: 2px solid #444;
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    width: 170px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .upgrade-card:hover,
+  .select-card:hover {
+    border-color: #0a84ff;
+  }
+
+  .upgrade-card .title,
+  .select-title {
+    font-weight: bold;
+    margin-bottom: 0.4rem;
+  }
+
+  .upgrade-card .desc,
+  .select-desc {
+    font-size: 0.8rem;
+    color: #aaa;
+    margin-bottom: 0.6rem;
+  }
+
+  .select-skill {
+    font-size: 0.78rem;
+    color: #f5d76e;
+    border-top: 1px solid #444;
+    padding-top: 0.5rem;
+  }
+
+  button {
+    padding: 0.6rem 1.2rem;
+    font-size: 1rem;
+    border: none;
+    border-radius: 6px;
+    background: #0a84ff;
+    color: white;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #409cff;
+  }
+
+  #pause-btn {
+    background: #555;
+    width: 100%;
+  }
+
+  #pause-btn:hover {
+    background: #6b6b6b;
+  }
+
+  #quit-btn {
+    background: #e35d5d;
+    width: 100%;
+  }
+
+  #quit-btn:hover {
+    background: #ea7a7a;
+  }
+</style>
+</head>
+<body>
+
+  <h1>뱀파이어 서바이버</h1>
+
+  <div class="game-wrap">
+    <canvas id="game" width="600" height="600"></canvas>
+
+    <div class="side-panel">
+      <div class="panel-box">
+        <h2>체력</h2>
+        <div class="bar-track">
+          <div id="hp-fill" class="bar-fill"></div>
+        </div>
+        <h2>경험치 (Lv. <span id="level">1</span>)</h2>
+        <div class="bar-track">
+          <div id="xp-fill" class="bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h2><span id="char-name">-</span> 스킬</h2>
+        <div class="stat-line"><span id="skill-name">-</span><span id="skill-status">준비완료</span></div>
+        <div class="bar-track">
+          <div id="skill-fill" class="bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="stat-line"><span>생존 시간</span><span id="time">0:00</span></div>
+        <div class="stat-line"><span>처치 수</span><span id="kills">0</span></div>
+      </div>
+
+      <div class="panel-box controls">
+        WASD / 방향키 : 이동<br>
+        공격은 자동으로 나갑니다<br>
+        Space : 특수 스킬
+      </div>
+
+      <button id="pause-btn">일시정지</button>
+      <button id="quit-btn">게임 종료</button>
+    </div>
+  </div>
+
+  <div id="select-overlay" class="show">
+    <div style="font-size: 1.3rem;">캐릭터를 선택하세요</div>
+    <div class="select-cards" id="select-cards"></div>
+  </div>
+
+  <div id="levelup-overlay">
+    <div style="font-size: 1.3rem;">레벨 업! 강화를 선택하세요</div>
+    <div class="upgrade-cards" id="upgrade-cards"></div>
+  </div>
+
+  <div id="overlay">
+    <div id="overlay-text" style="font-size: 1.5rem;">게임 오버</div>
+    <button id="restart-btn">캐릭터 다시 선택</button>
+  </div>
+
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  const hpFill = document.getElementById('hp-fill');
+  const xpFill = document.getElementById('xp-fill');
+  const skillFill = document.getElementById('skill-fill');
+  const skillNameEl = document.getElementById('skill-name');
+  const skillStatusEl = document.getElementById('skill-status');
+  const charNameEl = document.getElementById('char-name');
+  const levelEl = document.getElementById('level');
+  const timeEl = document.getElementById('time');
+  const killsEl = document.getElementById('kills');
+  const overlay = document.getElementById('overlay');
+  const overlayText = document.getElementById('overlay-text');
+  const restartBtn = document.getElementById('restart-btn');
+  const levelupOverlay = document.getElementById('levelup-overlay');
+  const upgradeCardsEl = document.getElementById('upgrade-cards');
+  const selectOverlay = document.getElementById('select-overlay');
+  const selectCardsEl = document.getElementById('select-cards');
+  const quitBtn = document.getElementById('quit-btn');
+  const pauseBtn = document.getElementById('pause-btn');
+
+  const warriorImg = new Image();
+  warriorImg.src = 'images/sword.png';
+
+  const mageImg = new Image();
+  mageImg.src = 'images/magic-wand.png';
+
+  const rogueImg = new Image();
+  rogueImg.src = 'images/kunai.png';
+
+  const keys = {};
+  document.addEventListener('keydown', (e) => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === ' ') {
+      e.preventDefault();
+      useSkill();
+    }
+  });
+  document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+  const CHARACTERS = [
+    {
+      id: 'warrior',
+      name: '전사',
+      color: '#5fd35f',
+      desc: '체력이 높고 근접전에 강합니다',
+      stats: { hp: 130, speed: 150, damage: 12, attackCooldown: 750, range: 200, projectileSpeed: 300 },
+      skill: {
+        name: '회전 베기',
+        desc: '주변 적에게 강력한 피해',
+        cooldown: 6000,
+        radius: 110,
+        damageMultiplier: 2.5
+      }
+    },
+    {
+      id: 'mage',
+      name: '마법사',
+      color: '#b768e0',
+      desc: '공격 범위가 넓고 화력이 강합니다',
+      stats: { hp: 80, speed: 150, damage: 14, attackCooldown: 650, range: 260, projectileSpeed: 340 },
+      skill: {
+        name: '마나 폭발',
+        desc: '넓은 범위 피해 + 적 둔화',
+        cooldown: 7000,
+        radius: 170,
+        damageMultiplier: 2,
+        slowFactor: 0.5,
+        slowDuration: 2500
+      }
+    },
+    {
+      id: 'rogue',
+      name: '도적',
+      color: '#f5a623',
+      desc: '이동 속도가 빠르고 회피에 강합니다',
+      stats: { hp: 90, speed: 210, damage: 9, attackCooldown: 550, range: 190, projectileSpeed: 360 },
+      skill: {
+        name: '질풍 질주',
+        desc: '돌진 경로의 적에게 피해 + 짧은 무적',
+        cooldown: 4500,
+        dashDistance: 160,
+        hitWidth: 45,
+        damageMultiplier: 1.8,
+        invulnDuration: 500
+      }
+    }
+  ];
+
+  const UPGRADE_POOL = [
+    {
+      title: '공격력 증가',
+      desc: '공격 데미지 +30%',
+      apply: (p) => { p.damage *= 1.3; }
+    },
+    {
+      title: '공격 속도 증가',
+      desc: '공격 쿨다운 -20%',
+      apply: (p) => { p.attackCooldown *= 0.8; }
+    },
+    {
+      title: '이동 속도 증가',
+      desc: '이동 속도 +15%',
+      apply: (p) => { p.speed *= 1.15; }
+    },
+    {
+      title: '최대 체력 증가',
+      desc: '최대 체력 +20, 즉시 회복',
+      apply: (p) => { p.maxHp += 20; p.hp = p.maxHp; }
+    },
+    {
+      title: '공격 범위 증가',
+      desc: '탐지 범위 +25%',
+      apply: (p) => { p.range *= 1.25; }
+    },
+    {
+      title: '투사체 속도 증가',
+      desc: '투사체 속도 +25%',
+      apply: (p) => { p.projectileSpeed *= 1.25; }
+    }
+  ];
+
+  let player, enemies, projectiles, gems, effects, killCount, elapsed, spawnTimer, running, paused, manualPaused, lastTime, rafId;
+
+  function showCharacterSelect() {
+    running = false;
+    paused = false;
+    manualPaused = false;
+    pauseBtn.textContent = '일시정지';
+    cancelAnimationFrame(rafId);
+    overlay.classList.remove('show');
+    levelupOverlay.classList.remove('show');
+    selectOverlay.classList.add('show');
+    selectCardsEl.innerHTML = '';
+
+    CHARACTERS.forEach((char) => {
+      const card = document.createElement('div');
+      card.className = 'select-card';
+      card.style.borderColor = char.color;
+      card.innerHTML =
+        '<div class="select-title" style="color:' + char.color + '">' + char.name + '</div>' +
+        '<div class="select-desc">' + char.desc + '</div>' +
+        '<div class="select-skill"><strong>' + char.skill.name + '</strong><br>' + char.skill.desc + '</div>';
+      card.addEventListener('click', () => {
+        selectOverlay.classList.remove('show');
+        resetGame(char.id);
+      });
+      selectCardsEl.appendChild(card);
+    });
+  }
+
+  function resetGame(charId) {
+    const char = CHARACTERS.find((c) => c.id === charId);
+    const stats = char.stats;
+
+    player = {
+      charId: char.id,
+      x: W / 2,
+      y: H / 2,
+      radius: 12,
+      speed: stats.speed,
+      hp: stats.hp,
+      maxHp: stats.hp,
+      level: 1,
+      xp: 0,
+      xpToNext: 20,
+      damage: stats.damage,
+      attackCooldown: stats.attackCooldown,
+      attackTimer: 0,
+      range: stats.range,
+      projectileSpeed: stats.projectileSpeed,
+      hitCooldown: 0,
+      lastDir: { x: 1, y: 0 },
+      skillCooldown: 0,
+      skillMaxCooldown: char.skill.cooldown
+    };
+
+    enemies = [];
+    projectiles = [];
+    gems = [];
+    effects = [];
+    killCount = 0;
+    elapsed = 0;
+    spawnTimer = 0;
+    running = true;
+    paused = false;
+    manualPaused = false;
+    pauseBtn.textContent = '일시정지';
+    lastTime = 0;
+
+    charNameEl.textContent = char.name;
+    skillNameEl.textContent = char.skill.name;
+    skillStatusEl.textContent = '준비완료';
+    overlay.classList.remove('show');
+    levelupOverlay.classList.remove('show');
+    selectOverlay.classList.remove('show');
+    killsEl.textContent = 0;
+    levelEl.textContent = 1;
+    timeEl.textContent = '0:00';
+
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function spawnEnemy() {
+    const side = Math.floor(Math.random() * 4);
+    let x, y;
+    if (side === 0) { x = Math.random() * W; y = -20; }
+    else if (side === 1) { x = W + 20; y = Math.random() * H; }
+    else if (side === 2) { x = Math.random() * W; y = H + 20; }
+    else { x = -20; y = Math.random() * H; }
+
+    const isFast = Math.random() < 0.25;
+    const timeScale = elapsed / 60;
+
+    if (isFast) {
+      enemies.push({
+        x, y,
+        radius: 8,
+        speed: 90 + timeScale * 6,
+        hp: 12 + timeScale * 4,
+        maxHp: 12 + timeScale * 4,
+        damage: 6,
+        color: '#f5a623',
+        slowUntil: 0,
+        slowFactor: 1
+      });
+    } else {
+      enemies.push({
+        x, y,
+        radius: 12,
+        speed: 55 + timeScale * 3,
+        hp: 22 + timeScale * 8,
+        maxHp: 22 + timeScale * 8,
+        damage: 10,
+        color: '#e35d5d',
+        slowUntil: 0,
+        slowFactor: 1
+      });
+    }
+  }
+
+  function findNearestEnemy() {
+    let nearest = null;
+    let nearestDist = player.range;
+    for (const e of enemies) {
+      const d = Math.hypot(e.x - player.x, e.y - player.y);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearest = e;
+      }
+    }
+    return nearest;
+  }
+
+  function fireAt(target) {
+    const angle = Math.atan2(target.y - player.y, target.x - player.x);
+    projectiles.push({
+      x: player.x,
+      y: player.y,
+      vx: Math.cos(angle) * player.projectileSpeed,
+      vy: Math.sin(angle) * player.projectileSpeed,
+      radius: 5,
+      damage: player.damage,
+      life: 1200
+    });
+  }
+
+  function spawnGem(x, y) {
+    gems.push({ x, y, radius: 5, value: 6 });
+  }
+
+  function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lengthSq = dx * dx + dy * dy;
+    let t = lengthSq === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / lengthSq;
+    t = Math.max(0, Math.min(1, t));
+    const cx = x1 + t * dx;
+    const cy = y1 + t * dy;
+    return Math.hypot(px - cx, py - cy);
+  }
+
+  function cleanupDeadEnemies() {
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      if (enemies[i].hp <= 0) {
+        spawnGem(enemies[i].x, enemies[i].y);
+        enemies.splice(i, 1);
+        killCount += 1;
+        killsEl.textContent = killCount;
+      }
+    }
+  }
+
+  function useSkill() {
+    if (!running || paused || manualPaused) return;
+    if (player.skillCooldown > 0) return;
+
+    const char = CHARACTERS.find((c) => c.id === player.charId);
+    const skill = char.skill;
+    player.skillCooldown = skill.cooldown;
+
+    if (char.id === 'warrior') {
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < skill.radius) {
+          e.hp -= player.damage * skill.damageMultiplier;
+          const angle = Math.atan2(e.y - player.y, e.x - player.x);
+          e.x += Math.cos(angle) * 30;
+          e.y += Math.sin(angle) * 30;
+        }
+      }
+      cleanupDeadEnemies();
+      effects.push({ type: 'nova', x: player.x, y: player.y, maxRadius: skill.radius, life: 300, maxLife: 300, color: '95,211,95' });
+
+    } else if (char.id === 'mage') {
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < skill.radius) {
+          e.hp -= player.damage * skill.damageMultiplier;
+          e.slowUntil = elapsed + skill.slowDuration / 1000;
+          e.slowFactor = skill.slowFactor;
+        }
+      }
+      cleanupDeadEnemies();
+      effects.push({ type: 'nova', x: player.x, y: player.y, maxRadius: skill.radius, life: 400, maxLife: 400, color: '183,104,224' });
+
+    } else if (char.id === 'rogue') {
+      const dir = player.lastDir;
+      const startX = player.x;
+      const startY = player.y;
+      let endX = player.x + dir.x * skill.dashDistance;
+      let endY = player.y + dir.y * skill.dashDistance;
+      endX = Math.max(player.radius, Math.min(W - player.radius, endX));
+      endY = Math.max(player.radius, Math.min(H - player.radius, endY));
+
+      for (const e of enemies) {
+        const d = pointToSegmentDistance(e.x, e.y, startX, startY, endX, endY);
+        if (d < skill.hitWidth) {
+          e.hp -= player.damage * skill.damageMultiplier;
+        }
+      }
+      cleanupDeadEnemies();
+
+      player.x = endX;
+      player.y = endY;
+      player.hitCooldown = Math.max(player.hitCooldown, skill.invulnDuration);
+      effects.push({ type: 'trail', x1: startX, y1: startY, x2: endX, y2: endY, life: 250, maxLife: 250, color: '245,166,35' });
+    }
+  }
+
+  function startLevelUp() {
+    paused = true;
+    levelupOverlay.classList.add('show');
+    upgradeCardsEl.innerHTML = '';
+
+    const choices = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+    choices.forEach((choice) => {
+      const card = document.createElement('div');
+      card.className = 'upgrade-card';
+      card.innerHTML = '<div class="title">' + choice.title + '</div><div class="desc">' + choice.desc + '</div>';
+      card.addEventListener('click', () => {
+        choice.apply(player);
+        levelupOverlay.classList.remove('show');
+        paused = false;
+        lastTime = performance.now();
+      });
+      upgradeCardsEl.appendChild(card);
+    });
+  }
+
+  function gainXp(amount) {
+    player.xp += amount;
+    while (player.xp >= player.xpToNext) {
+      player.xp -= player.xpToNext;
+      player.level += 1;
+      player.xpToNext = Math.floor(player.xpToNext * 1.3);
+      levelEl.textContent = player.level;
+      startLevelUp();
+    }
+  }
+
+  function endGame(reason) {
+    running = false;
+    const label = reason === 'quit' ? '게임 종료' : '게임 오버';
+    overlayText.textContent = label + ' (생존 ' + timeEl.textContent + ', 처치 ' + killCount + ')';
+    overlay.classList.add('show');
+    cancelAnimationFrame(rafId);
+  }
+
+  function update(dt) {
+    elapsed += dt;
+    timeEl.textContent = Math.floor(elapsed / 60) + ':' + String(Math.floor(elapsed % 60)).padStart(2, '0');
+
+    let dx = 0, dy = 0;
+    if (keys['arrowleft'] || keys['a']) dx -= 1;
+    if (keys['arrowright'] || keys['d']) dx += 1;
+    if (keys['arrowup'] || keys['w']) dy -= 1;
+    if (keys['arrowdown'] || keys['s']) dy += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      player.lastDir = { x: dx / len, y: dy / len };
+      player.x += (dx / len) * player.speed * dt;
+      player.y += (dy / len) * player.speed * dt;
+    }
+    player.x = Math.max(player.radius, Math.min(W - player.radius, player.x));
+    player.y = Math.max(player.radius, Math.min(H - player.radius, player.y));
+
+    if (player.hitCooldown > 0) player.hitCooldown -= dt * 1000;
+    if (player.skillCooldown > 0) player.skillCooldown = Math.max(0, player.skillCooldown - dt * 1000);
+
+    spawnTimer -= dt * 1000;
+    const spawnInterval = Math.max(300, 1300 - elapsed * 8);
+    if (spawnTimer <= 0) {
+      spawnEnemy();
+      spawnTimer = spawnInterval;
+    }
+
+    for (const e of enemies) {
+      const speedMul = elapsed < e.slowUntil ? e.slowFactor : 1;
+      const angle = Math.atan2(player.y - e.y, player.x - e.x);
+      e.x += Math.cos(angle) * e.speed * speedMul * dt;
+      e.y += Math.sin(angle) * e.speed * speedMul * dt;
+
+      const d = Math.hypot(e.x - player.x, e.y - player.y);
+      if (d < e.radius + player.radius && player.hitCooldown <= 0) {
+        player.hp -= e.damage;
+        player.hitCooldown = 600;
+        if (player.hp <= 0) {
+          player.hp = 0;
+          endGame();
+        }
+      }
+    }
+
+    player.attackTimer -= dt * 1000;
+    if (player.attackTimer <= 0) {
+      const target = findNearestEnemy();
+      if (target) {
+        fireAt(target);
+        player.attackTimer = player.attackCooldown;
+      }
+    }
+
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt * 1000;
+
+      if (p.life <= 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        const d = Math.hypot(e.x - p.x, e.y - p.y);
+        if (d < e.radius + p.radius) {
+          e.hp -= p.damage;
+          projectiles.splice(i, 1);
+          if (e.hp <= 0) {
+            spawnGem(e.x, e.y);
+            enemies.splice(j, 1);
+            killCount += 1;
+            killsEl.textContent = killCount;
+          }
+          break;
+        }
+      }
+    }
+
+    for (let i = gems.length - 1; i >= 0; i--) {
+      const g = gems[i];
+      const d = Math.hypot(g.x - player.x, g.y - player.y);
+      if (d < 70) {
+        const angle = Math.atan2(player.y - g.y, player.x - g.x);
+        g.x += Math.cos(angle) * 240 * dt;
+        g.y += Math.sin(angle) * 240 * dt;
+      }
+      if (d < player.radius + g.radius + 4) {
+        gainXp(g.value);
+        gems.splice(i, 1);
+      }
+    }
+
+    for (let i = effects.length - 1; i >= 0; i--) {
+      effects[i].life -= dt * 1000;
+      if (effects[i].life <= 0) effects.splice(i, 1);
+    }
+
+    hpFill.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+    xpFill.style.width = Math.min(100, (player.xp / player.xpToNext) * 100) + '%';
+    skillFill.style.width = (100 - (player.skillCooldown / player.skillMaxCooldown) * 100) + '%';
+    skillStatusEl.textContent = player.skillCooldown > 0 ? Math.ceil(player.skillCooldown / 1000) + 's' : '준비완료';
+  }
+
+  function draw() {
+    ctx.fillStyle = '#14141a';
+    ctx.fillRect(0, 0, W, H);
+
+    for (const eff of effects) {
+      const progress = 1 - eff.life / eff.maxLife;
+      const alpha = eff.life / eff.maxLife;
+
+      if (eff.type === 'nova') {
+        const radius = eff.maxRadius * progress;
+        ctx.strokeStyle = 'rgba(' + eff.color + ',' + alpha + ')';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(eff.x, eff.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (eff.type === 'trail') {
+        ctx.strokeStyle = 'rgba(' + eff.color + ',' + alpha + ')';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(eff.x1, eff.y1);
+        ctx.lineTo(eff.x2, eff.y2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = '#4dd0e1';
+    for (const g of gems) {
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#f5f5f7';
+    for (const p of projectiles) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (const e of enemies) {
+      ctx.fillStyle = elapsed < e.slowUntil ? '#8fd3ff' : e.color;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      const barW = e.radius * 2;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(e.x - barW / 2, e.y - e.radius - 8, barW, 4);
+      ctx.fillStyle = '#e35d5d';
+      ctx.fillRect(e.x - barW / 2, e.y - e.radius - 8, barW * (e.hp / e.maxHp), 4);
+    }
+
+    const char = CHARACTERS.find((c) => c.id === player.charId);
+
+    if (char.id === 'warrior' && warriorImg.complete && warriorImg.naturalWidth > 0) {
+      const size = player.radius * 2.6;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(95, 211, 95, 0.35)';
+      ctx.fill();
+      ctx.drawImage(warriorImg, player.x - size / 2, player.y - size / 2, size, size);
+      if (player.hitCooldown > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (char.id === 'mage' && mageImg.complete && mageImg.naturalWidth > 0) {
+      const size = player.radius * 2.6;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(183, 104, 224, 0.35)';
+      ctx.fill();
+      ctx.drawImage(mageImg, player.x - size / 2, player.y - size / 2, size, size);
+      if (player.hitCooldown > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (char.id === 'rogue' && rogueImg.complete && rogueImg.naturalWidth > 0) {
+      const size = player.radius * 2.6;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 166, 35, 0.35)';
+      ctx.fill();
+      ctx.drawImage(rogueImg, player.x - size / 2, player.y - size / 2, size, size);
+      if (player.hitCooldown > 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = player.hitCooldown > 0 ? '#ffffff' : char.color;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPauseOverlay() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#f5f5f7';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('일시정지', W / 2, H / 2);
+    ctx.textAlign = 'left';
+  }
+
+  function loop(time) {
+    if (!running) return;
+    if (paused || manualPaused) {
+      lastTime = time;
+      draw();
+      if (manualPaused) drawPauseOverlay();
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
+
+    const dt = Math.min(0.05, (time - lastTime) / 1000 || 0);
+    lastTime = time;
+
+    update(dt);
+    draw();
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  restartBtn.addEventListener('click', showCharacterSelect);
+
+  quitBtn.addEventListener('click', () => {
+    if (running) endGame('quit');
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    if (!running || paused) return;
+    manualPaused = !manualPaused;
+    pauseBtn.textContent = manualPaused ? '계속하기' : '일시정지';
+    if (!manualPaused) lastTime = performance.now();
+  });
+
+  showCharacterSelect();
+</script>
+
+</body>
+</html>
